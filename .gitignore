@@ -1,0 +1,28 @@
+# Build output
+build/
+build-*/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+*.o
+*.obj
+*.exe
+*.pdb
+
+# Local backups and state (never commit anyone's WTF data)
+backups/
+*.local
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*~
+.cache/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

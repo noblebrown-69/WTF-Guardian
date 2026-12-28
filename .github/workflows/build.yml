@@ -1,0 +1,57 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (Release)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Verify --version and --self-test
+        run: |
+          ./build/wtf-guardian --version
+          ./build/wtf-guardian --self-test
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wtf-guardian-linux-x86_64
+          path: build/wtf-guardian
+
+  windows:
+    name: Windows (x64 MSVC)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (Release, static CRT)
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Verify --version and --self-test
+        shell: pwsh
+        run: |
+          .\build\Release\wtf-guardian.exe --version
+          .\build\Release\wtf-guardian.exe --self-test
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wtf-guardian-windows-x64
+          path: build/Release/wtf-guardian.exe
