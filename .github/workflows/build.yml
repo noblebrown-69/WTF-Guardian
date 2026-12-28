@@ -55,3 +55,28 @@ jobs:
         with:
           name: wtf-guardian-windows-x64
           path: build/Release/wtf-guardian.exe
+
+  addon:
+    name: Addon (Lua 5.1 tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+
+      - name: Syntax check
+        run: luac5.1 -p addon/WTFGuardian/*.lua
+
+      - name: Run addon tests
+        run: lua5.1 tests/addon_test.lua
+
+      - name: Package addon zip
+        run: sh scripts/package-addon.sh
+
+      - name: Upload addon artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WTFGuardian-addon
+          path: dist-addon/*.zip

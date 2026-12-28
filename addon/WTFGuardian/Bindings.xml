@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="WTFGUARDIAN_PANEL" category="ADDONS">
+    WTFGuardian_Toggle()
+  </Binding>
+</Bindings>

@@ -1,0 +1,12 @@
+# CurseForge packager metadata: ship only the in-game addon folder.
+package-as: WTFGuardian
+
+move-folders:
+  WTFGuardian/addon/WTFGuardian: WTFGuardian
+
+ignore:
+  - src
+  - tests
+  - scripts
+  - build
+  - CMakeLists.txt

@@ -1,6 +1,7 @@
 # Build output
 build/
 build-*/
+dist-addon/
 out/
 cmake-build-*/
 CMakeCache.txt

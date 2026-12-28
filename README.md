@@ -1,17 +1,88 @@
 # WTF Guardian
 
-A tiny, standalone guardian for World of Warcraft's `WTF/` folder: the place WoW keeps your settings, keybinds, macros, Edit Mode layouts, and every addon's SavedVariables.
+Keeps your World of Warcraft keybindings and macros safe from wipes, and keeps an eye on addon bloat.
 
-**Zero dependencies. Zero AI. Nothing installed inside the game.** One executable for Linux, one `.exe` for Windows. It only reads and copies files that WoW itself writes. It never touches the game process, memory, or input, and it works with Retail, WoW: Forever, and every Classic flavor.
+**Start here: the in-game addon.** Most players install addons from CurseForge and set them up in the game's AddOns menu, so WTF Guardian is an in-game addon: a minimap button, an options panel, and slash commands. The original command-line tool stays available as an optional companion that backs up the whole `WTF/` folder outside the game.
+
+| | In-game addon | Companion CLI |
+| --- | --- | --- |
+| Install | Copy `WTFGuardian` into `Interface/AddOns/` | One executable, nothing inside the game |
+| Saves | Keybindings (account and character sets) and macros (global and per-character) | Every file in `WTF/`: settings, keybinds, macros, Edit Mode layouts, addon SavedVariables |
+| Where snapshots live | Inside `WTF/`, in `WTF/Account/<account>/SavedVariables/WTFGuardian.lua` | Outside `WTF/`, so a `WTF/` wipe cannot touch them |
+| Bloat watch | Per-addon Lua memory use | SavedVariables file sizes on disk |
+| Platforms | Any WoW client, Windows or Linux (including Proton) | Linux and Windows executables |
 
 ## Why
 
-Two things quietly eat `WTF/`:
+1. **Random wipes.** Patch 12.1.7 brought reports of UI layouts, keybinds, macros, and addon profiles vanishing on a random relog or disconnect ([Wowhead report](https://www.wowhead.com/news/playing-talebound-can-delete-your-ui-keybinds-and-macros-in-patch-12-1-7-save-a-384049)). A single backup is not enough if the backup itself gets overwritten by the wiped state. WTF Guardian keeps rolling snapshots and never lets a wiped state replace a healthy one.
+2. **Addon bloat.** A few addons write huge SavedVariables files. Oversized files slow logins and logouts and make corruption more likely.
 
-1. **Addon bloat.** A few addons write huge SavedVariables files (quest databases, auction scans, debug traces). Oversized files slow logins and logouts and make corruption more likely.
-2. **Random wipes.** Patch 12.1.7 brought reports of UI layouts, keybinds, macros, and addon profiles vanishing on a random relog or disconnect ([Wowhead report](https://www.wowhead.com/news/playing-talebound-can-delete-your-ui-keybinds-and-macros-in-patch-12-1-7-save-a-384049)). A single backup is not enough if the backup itself gets overwritten by the wiped state. WTF Guardian keeps rolling snapshots and **refuses to rotate healthy backups when `WTF/` suddenly shrinks or loses core files**.
+## In-game addon
 
-## Quickstart
+### Install
+
+1. Download the addon zip (from Releases or a CurseForge page) or run `sh scripts/package-addon.sh`, which writes `dist-addon/WTFGuardian-<version>.zip`.
+2. Extract it so you have `World of Warcraft/_forever_/Interface/AddOns/WTFGuardian/WTFGuardian.toc` (use `_retail_` or another flavor folder for other clients). The `.toc` targets Interface `16001` (WoW: Forever 1.60.1).
+3. On the character screen, open **AddOns** and make sure **WTF Guardian** is enabled.
+
+No libraries are bundled. Linux users running WoW through Steam Proton use the same folder inside the Proton prefix.
+
+### Use
+
+- **Minimap button.** Left-click opens the options panel, right-click takes a snapshot now, and dragging moves it around the minimap. Its tooltip lists the clicks, the hotkey, and the slash commands. Hide it from the options panel or with `/wtfg minimap`.
+- **Hotkey.** Bind one under **Key Bindings > AddOns > WTF Guardian > Open WTF Guardian panel**. Nothing is bound by default.
+- **Options panel.** Game Menu > Options > AddOns > WTF Guardian. Toggles for automatic snapshots, the minimap button, and the weekly reminder, the memory warning threshold, and buttons for snapshot, restore, list, memory, and wipe check.
+- **Slash commands:** `/wtfg` or `/wtfguardian`
+  - `/wtfg` opens the options panel
+  - `/wtfg snapshot` saves keybinds and macros now
+  - `/wtfg list` lists saved snapshots
+  - `/wtfg restore [N]` restores healthy snapshot N (1 = newest)
+  - `/wtfg check` compares the current state with the last healthy snapshot
+  - `/wtfg memory` shows addon memory use
+  - `/wtfg minimap` shows or hides the minimap button
+
+### Snapshots
+
+The addon records every binding command and its keys for the active binding set, and for the other set (account or character) when the client allows switching sets outside combat. It records every global and character macro with its name, icon, and body. Snapshots are taken automatically on login and on logout (which includes `/reload` and exiting), and on demand. The last 5 are kept, newest first; an unchanged logout refreshes the newest snapshot instead of adding a duplicate.
+
+### Wipe detection and restore
+
+On login the addon compares the current keybinds and macros with the last healthy snapshot for that character. It treats the state as wiped when:
+
+- macros fell to 0 after the snapshot had some, or fell to a quarter or less of 4 or more, or
+- at least half of 5 or more previously bound commands lost their keys.
+
+It then prints the reason and shows a prompt with **Restore** and **Not now**. Nothing is restored unless you choose it. While the state looks wiped, automatic and manual snapshots are skipped, so a wiped state never replaces a healthy snapshot.
+
+A restore puts back the saved keys for each saved binding set and recreates or updates the saved macros, respecting the macro slot limits (macros that do not fit are reported). Character macros are restored only on the character they came from. If you are in combat, the restore waits until combat ends, because the game blocks binding changes in combat. If the current state is healthy, it is saved first so a restore done by mistake can be undone. Macros created after the snapshot are left alone.
+
+### Bloat watch
+
+The addon measures each addon's Lua memory use and warns about addons over the threshold (5 MB by default). Once a week it reminds you to review addon memory. The game does not let addons see file sizes on disk; the companion CLI measures SavedVariables file sizes in `WTF/`.
+
+### Limits
+
+- **Snapshots live inside `WTF/` too.** If the whole `WTF/` folder is deleted, the addon's snapshots go with it. The companion CLI below keeps copies outside `WTF/` for that case.
+- The addon cannot copy files, so addon settings (SavedVariables), Edit Mode layouts, and `Config.wtf` are covered only by the companion CLI.
+- Restoring depends on the client's binding and macro APIs; see the notes in the source for the defensive checks.
+
+### Development
+
+```sh
+luac5.1 -p addon/WTFGuardian/*.lua   # syntax check
+lua5.1 tests/addon_test.lua          # offline tests with stubbed WoW API
+sh scripts/package-addon.sh          # CurseForge-style zip
+```
+
+`.pkgmeta` tells the CurseForge packager to ship only `addon/WTFGuardian/`. GitHub Actions runs the Lua tests next to the CLI builds.
+
+## Companion CLI (optional)
+
+A tiny, standalone guardian for World of Warcraft's `WTF/` folder: the place WoW keeps your settings, keybinds, macros, Edit Mode layouts, and every addon's SavedVariables.
+
+**Zero dependencies. Zero AI. Runs outside the game.** One executable for Linux, one `.exe` for Windows. It only reads and copies files that WoW itself writes. It never touches the game process, memory, or input, and it works with Retail, WoW: Forever, and every Classic flavor.
+
+### Quickstart
 
 ```sh
 wtf-guardian                 # audit every detected flavor (read-only)
@@ -47,7 +118,7 @@ Always **outside** `WTF/`, so a game bug that wipes `WTF/` cannot touch them:
 
 Each snapshot is `<backup-dir>/<flavor>/WTF-YYYYMMDD-HHMMSS/` (UTC) with a copy of `WTF/` and a small `manifest.ini`.
 
-## The wipe / shrink guard
+### The wipe / shrink guard
 
 Before an automatic backup, WTF Guardian compares the current `WTF/` with the newest healthy snapshot for that flavor. It refuses to back up, and leaves every existing backup alone, when:
 
@@ -59,11 +130,11 @@ It then exits with status 2 and tells you to run `--restore latest`. If you shra
 
 An empty `macros-cache.txt` is normal if you have never saved a macro, so `--check` reports it only as a note. It counts as a wipe only when an earlier healthy backup had macros in it.
 
-## Restoring
+### Restoring
 
 `--restore latest` (or `--restore WTF-YYYYMMDD-HHMMSS`) first copies the current `WTF/` to `<backup-dir>/<flavor>/pre-restore-YYYYMMDD-HHMMSS/`, then puts the snapshot back. Even a restore can be undone. Close the game first; the restore refuses while a WoW client is running unless you pass `--force`. If more than one flavor is installed, add `--flavor`.
 
-## Weekly schedule
+### Weekly schedule
 
 **Linux (systemd user timer):**
 
@@ -84,7 +155,7 @@ schtasks /Create /SC WEEKLY /D SUN /TN "WTF Guardian" /TR "\"C:\Tools\wtf-guardi
 
 `--weekly` records its last run in `<backup-dir>/state.ini`, so running it daily is harmless: it only checks and backs up once the interval has passed. If the wipe guard trips, the run is not marked done, so the warning comes back next time.
 
-## Build
+### Build
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -94,10 +165,10 @@ cmake --build build
 
 Windows (MSVC): `cmake -S . -B build -A x64 && cmake --build build --config Release`. The Windows build links the static runtime, so the `.exe` needs no extra DLLs.
 
-## Design
+### Design
 
 C++20 standard library only: `<filesystem>`, `<chrono>`, `<fstream>`. No third-party libraries, no network, no background service. Directory scans never follow symlinks. GitHub Actions builds and self-tests Linux and Windows on every push.
 
-## License
+### License
 
 MIT
