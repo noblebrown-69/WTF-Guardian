@@ -2,7 +2,7 @@
 ## Title: WTF Guardian
 ## Notes: Snapshots your keybinds and macros, offers a one-click restore after a wipe, and watches addon memory.
 ## Author: noblebrown-69
-## Version: 0.2.0
+## Version: 0.2.1
 ## X-License: MIT
 ## SavedVariables: WTFGuardianDB
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01

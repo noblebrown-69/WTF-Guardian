@@ -113,6 +113,7 @@ local function newWidget()
   w.SetScript = function(self, name, fn) self.scripts[name] = fn end
   w.CreateFontString = function() return newWidget() end
   w.CreateTexture = function() return newWidget() end
+  w.SetPoint = function(self, ...) self.points = { ... } end
   w.Hide = function(self) self.shown = false end
   w.Show = function(self) self.shown = true end
   return w
@@ -180,6 +181,14 @@ check(WG.db ~= nil, "SavedVariables initialised on ADDON_LOADED")
 check(WG.options ~= nil, "options panel built")
 check(registered.settings ~= nil, "options registered through the Settings API")
 check(WG.minimapButton ~= nil, "minimap button built")
+do
+  local btn = WG.minimapButton
+  local w = (Minimap.GetWidth and Minimap:GetWidth()) or 140
+  local pt = btn.points
+  local px, py = pt and pt[4] or 0, pt and pt[5] or 0
+  local dist = math.sqrt(px * px + py * py)
+  check(math.abs(dist - (w / 2 + 8)) < 0.01, ("minimap button center sits on the minimap edge (distance %.1f)"):format(dist))
+end
 check(SlashCmdList.WTFGUARDIAN == WG.Slash, "slash commands registered")
 
 customBindings()

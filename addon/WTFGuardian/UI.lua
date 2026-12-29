@@ -142,10 +142,23 @@ end
 
 -- Minimap button -----------------------------------------------------------
 
+-- LibDBIcon-style placement: the button center sits on the minimap ring
+-- (half the minimap size plus a few pixels), like Questie's icon.
+local MINIMAP_EDGE = 8
+
+function WG.MinimapRadius()
+  local w = Minimap and Minimap.GetWidth and WG.Call(Minimap.GetWidth, Minimap) or nil
+  local h = Minimap and Minimap.GetHeight and WG.Call(Minimap.GetHeight, Minimap) or nil
+  if type(w) ~= "number" or w <= 0 then w = 140 end
+  if type(h) ~= "number" or h <= 0 then h = w end
+  return math.min(w, h) / 2 + MINIMAP_EDGE
+end
+
 local function placeButton(btn)
   local angle = math.rad(WG.db.settings.minimapAngle or 215)
+  local r = WG.MinimapRadius()
   btn:ClearAllPoints()
-  btn:SetPoint("CENTER", Minimap, "CENTER", 80 * math.cos(angle), 80 * math.sin(angle))
+  btn:SetPoint("CENTER", Minimap, "CENTER", r * math.cos(angle), r * math.sin(angle))
 end
 
 local function dragUpdate(btn)
@@ -209,6 +222,9 @@ function WG.BuildMinimap()
 
   WG.minimapButton = btn
   placeButton(btn)
+  if Minimap.HookScript then
+    pcall(Minimap.HookScript, Minimap, "OnSizeChanged", function() placeButton(btn) end)
+  end
   WG.UpdateMinimap()
 end
 

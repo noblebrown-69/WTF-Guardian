@@ -29,7 +29,7 @@ No libraries are bundled. Linux users running WoW through Steam Proton use the s
 
 ### Use
 
-- **Minimap button.** Left-click opens the options panel, right-click takes a snapshot now, and dragging moves it around the minimap. Its tooltip lists the clicks, the hotkey, and the slash commands. Hide it from the options panel or with `/wtfg minimap`.
+- **Minimap button.** Left-click opens the options panel, right-click takes a snapshot now, and dragging moves it around the minimap. The button sits on the outer edge of the minimap ring, like Questie's icon (v0.2.1). Its tooltip lists the clicks, the hotkey, and the slash commands. Hide it from the options panel or with `/wtfg minimap`.
 - **Hotkey.** Bind one under **Key Bindings > AddOns > WTF Guardian > Open WTF Guardian panel**. Nothing is bound by default.
 - **Options panel.** Game Menu > Options > AddOns > WTF Guardian. Toggles for automatic snapshots, the minimap button, and the weekly reminder, the memory warning threshold, and buttons for snapshot, restore, list, memory, and wipe check.
 - **Slash commands:** `/wtfg` or `/wtfguardian`
